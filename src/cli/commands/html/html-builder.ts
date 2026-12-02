@@ -13,7 +13,7 @@ import { defaultState, State } from "../../../core/state";
 import { getHtmlContext } from "./html-context";
 import pkg from "../../../../package.json" with { type: "json" };
 import { HtmlOptions } from "./html-options";
-import { getAutoNavState, getMapState } from "../../utils/processor";
+import { getAutoNavState, getMapState } from "../../utils/builder-utils";
 import { buildHtmlItems } from "./html-item-builder";
 import { HtmlItem } from "./html-item";
 import { printBox } from "../../tui/box";

@@ -1,8 +1,9 @@
 # TODO
 
-- readme changelog
+- разобрать Logger
 
 ## ??? 
+- autoTours
 - валидация url (не давать сохранять кривые url)
 - faviconUrl + html360 config 
 - тесты

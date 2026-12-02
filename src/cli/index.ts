@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import { program } from "commander";
-import { buildHtml } from "./commands/html-processor/html-processor";
-import { buildMultires } from "./commands/multires-processor/multires-processor";
-import { installMenu, uninstallMenu } from "./commands/menu/menu";
-import { logger } from "./utils/logger";
 import pkg from "../../package.json" with { type: "json" };
+import { buildHtml } from "./commands/html/html-builder";
+import { buildMultires } from "./commands/multires/multires-builder";
+import { installMenu, uninstallMenu } from "./commands/menu/menu";
 import { configure } from "./commands/configure/configure";
+import { logger } from "./utils/logger";
 import { CanceledError } from "./errors/canceled-error";
+import { startServer } from "./commands/server/server";
 
 try {
   program
@@ -90,6 +91,13 @@ try {
     .command("config")
     .description('Configure global settings for all panoramas')
     .action(configure);
+
+  program
+    .command('serve')
+    .description('Start a local server to view and save panoramas directly')
+    .option('-p, --port <number>', 'Port to listen on', '3600')
+    .action(startServer);
+
 
   if (process.argv.length > 2) {
     await program.parseAsync(process.argv);

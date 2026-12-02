@@ -7,7 +7,7 @@ import { getMultiresContext } from "./multires-context";
 import { isNil } from "../../utils/utils";
 import { MultiresOptions } from "./multires-options";
 import pkg from "../../../../package.json" with { type: "json" };
-import { getAutoNavState, getMapState } from "../../utils/processor";
+import { getAutoNavState, getMapState } from "../../utils/builder-utils";
 import { buildMultiresItems } from "./multires-item-builder";
 import { MultiresItem } from "./multires-item";
 import { resolveAndVerifyPaths } from "../../utils/paths-resolver";

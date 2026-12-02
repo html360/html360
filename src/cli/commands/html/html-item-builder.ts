@@ -1,7 +1,7 @@
 import path from "node:path";
 import { HtmlOptions } from "./html-options";
 import { HtmlContext } from "./html-context";
-import { getImgName, getRelativeUrl } from "../../utils/processor";
+import { getImgName, getRelativeUrl } from "../../utils/builder-utils";
 import { HtmlItem } from "./html-item";
 
 export function buildHtmlItems(imgPaths: string[], ctx: HtmlContext): HtmlItem[] {
