@@ -172,3 +172,29 @@ async function renderDirectoryIndex(dirPath: string, rootDir: string): Promise<s
 <body><h2>Panoramas in ${path.relative(rootDir, dirPath) || '.'}</h2><ul>${links || '<li>No HTML files found</li>'}</ul></body>
 </html>`;
 }
+
+
+// import type { Server } from "node:http";
+// import * as p from "@clack/prompts";
+// import c from "ansi-colors";
+
+// export function waitForServerStop(server: Server): Promise<void> {
+//   return new Promise((resolve) => {
+//     const onStop = () => {
+//       process.off("SIGINT", onStop);
+//       process.off("SIGTERM", onStop);
+
+//       // Стираем "^C", который некоторые терминалы (особенно в Windows) печатают при нажатии Ctrl+C
+//       process.stdout.write("\r\x1b[2K");
+
+//       // Закрываем HTTP-сервер и рисуем финальный уголок └
+//       server.close(() => {
+//         p.outro("Server stopped");
+//         resolve();
+//       });
+//     };
+
+//     process.on("SIGINT", onStop);
+//     process.on("SIGTERM", onStop);
+//   });
+// }

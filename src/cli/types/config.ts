@@ -7,6 +7,12 @@ export type Config = {
   useAutoNav: boolean;
   addGps: boolean;
   mapUrlTemplate: string;
+} & ServerConfig;
+
+export type ServerConfig = {
+  useServer: boolean;
+  serverPort: number;
+  openBrowser: boolean;
 };
 
 export const defaultConfig: Config = {
@@ -18,4 +24,8 @@ export const defaultConfig: Config = {
   useAutoNav: false,
   addGps: false,
   mapUrlTemplate: "",
+
+  useServer: false,
+  serverPort: 3600,
+  openBrowser: false,
 };

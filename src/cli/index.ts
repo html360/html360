@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 import { program } from "commander";
 import pkg from "../../package.json" with { type: "json" };
-import { buildHtml } from "./commands/html/html-builder";
 import { buildMultires } from "./commands/multires/multires-builder";
 import { installMenu, uninstallMenu } from "./commands/menu/menu";
 import { configure } from "./commands/configure/configure";
 import { logger } from "./utils/logger";
 import { CanceledError } from "./errors/canceled-error";
-import { startServer } from "./commands/server/server";
+import { startServer } from "./commands/serve/serve";
+import { tui } from "./commands/tui/tui";
+import { runHtmlPipeline } from "./commands/html/html-pipeline";
 
 try {
   program
@@ -21,7 +22,7 @@ try {
       "-r, --raw",
       "Disable 8K optimization and keep original image quality",
     )
-    .action(buildHtml);
+    .action(runHtmlPipeline);
 
   program
     .command("multires")
@@ -99,6 +100,11 @@ try {
     .action(startServer);
 
 
+  IS_DEV && program
+    .command('tui')
+    .description('Terminal user interface experiments')
+    .action(tui);
+
   if (process.argv.length > 2) {
     await program.parseAsync(process.argv);
   } else {
@@ -106,8 +112,11 @@ try {
   }
 } catch (error) {
   if (error instanceof CanceledError) {
-    process.exit(130);
+    process.exitCode = 130;
+  } else {
+    logger.error(error);
+    process.exitCode = 1;
   }
-  logger.error(error);
-  process.exit(1);
+} finally {
+  console.log();
 }

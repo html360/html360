@@ -1,4 +1,4 @@
-import c from "ansi-colors";
+import { c } from "../tui/tui";
 
 const INFO = c.cyan("[INFO]:");
 const OK = c.green.bold("[OK]:");

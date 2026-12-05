@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "os";
-import * as p from "@clack/prompts";
 import { Config, defaultConfig } from "../../types/config";
 import { CanceledError } from "../../errors/canceled-error";
 import { mapUrlTemplate } from "../../../core/map-url";
+import { html360, p } from "../../tui/tui";
 
 const CONFIG_PATH = path.join(os.homedir(), ".html360.json");
 
@@ -14,7 +14,7 @@ const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([\/\w .-]*)*\/?$/
 export async function configure() {
   const config = readConfig();
 
-  p.intro("Configure global settings for all panoramas");
+  p.intro(html360);
 
   const newConfig: Config =
     await p.group(
@@ -109,7 +109,42 @@ export async function configure() {
               }
             },
           });
-        }
+        },
+
+        useServer: () =>
+          p.confirm({
+            message: "Start local server automatically after build?",
+            initialValue: config.useServer,
+          }),
+
+        serverPort: async (opt: any) => {
+          const results = opt.results as Partial<Config>;
+          if (!results.useServer) return config.serverPort;
+
+          const serverPort = Number(await p.text({
+            message: "Local server port:",
+            initialValue: String(config.serverPort),
+            placeholder: "3600",
+            validate: (value) => {
+              const port = Number(value);
+              if (!Number.isInteger(port) || port < 1 || port > 65535) {
+                return "Please enter a valid port number (1-65535)";
+              }
+            },
+          }));
+
+          return serverPort;
+        },
+
+        openBrowser:  (opt: any) => {
+          const results = opt.results as Partial<Config>;
+          if (!results.useServer) return Promise.resolve(config.openBrowser);
+
+          return p.confirm({
+            message: "Open panorama in browser automatically?",
+            initialValue: config.openBrowser,
+          });
+        },
       },
       {
         onCancel: () => {

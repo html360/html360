@@ -1,12 +1,10 @@
-import c from "ansi-colors";
 import fs from "node:fs";
 import fsPromises from "node:fs/promises";
 import { pipeline, finished } from "node:stream/promises";
 import pLimit from "p-limit";
 import { Base64Encode } from "base64-stream";
 import sharp from "sharp";
-import { withProgressBar } from "../../tui/progress-bar";
-import { formatTime, getMaxRamMB, silent } from "../../utils/utils";
+import { silent } from "../../utils/utils";
 import { getMimeType, verifyFileFormat } from "../../utils/supported-formats";
 import { writeAsync } from "../../utils/stream";
 import { defaultState, State } from "../../../core/state";
@@ -16,49 +14,43 @@ import { HtmlOptions } from "./html-options";
 import { getAutoNavState, getMapState } from "../../utils/builder-utils";
 import { buildHtmlItems } from "./html-item-builder";
 import { HtmlItem } from "./html-item";
-import { printBox } from "../../tui/box";
 import { resolveAndVerifyPaths } from "../../utils/paths-resolver";
-
-type FileError = {
-  fileName: string;
-  error: any;
-};
+import { createBuildTui } from "./html-builder-tui";
 
 export async function buildHtml(rawPaths: string[], options: HtmlOptions) {
-  const startTime = performance.now();
+  const tui = createBuildTui(rawPaths.length);
 
-  const ctx = await withProgressBar(rawPaths.length, async (progressBar) => {
+  try {
     const imgPaths = await resolveAndVerifyPaths(rawPaths);
+    tui.setTotal(imgPaths.length);
+
     const ctx = await getHtmlContext(imgPaths, options);
     const limit = pLimit(ctx.threadCount);
     const items = buildHtmlItems(imgPaths, ctx);
-    const errors: FileError[] = [];
 
-    progressBar.setTotal(imgPaths.length);
     await Promise.all(items.map(x =>
       limit(async () => {
         try {
           await processItem(x);
+          tui.tick(true);
         } catch (error) {
-          errors.push({ fileName: x.imgFileName, error });
-        } finally {
-          progressBar.increment();
+          ctx.fileErrors.push({ fileName: x.imgFileName, error });
+          tui.tick(false);
         }
       }),
     ));
 
-    if (errors.length > 0) {
-      throw new AggregateError(errors, `Build failed with ${errors.length} error(s)`);
+    if (ctx.fileErrors.length > 0) {
+      throw new AggregateError(ctx.fileErrors, `Build failed with ${ctx.fileErrors.length} error(s)`);
     }
 
+    tui.complete();
     return ctx;
-  });
 
-  printBox(c.bold(c.green("Build completed")), [
-    ["Time", formatTime(performance.now() - startTime)],
-    ["Threads", String(ctx.threadCount)],
-    ["Max RAM", `${getMaxRamMB().toFixed(0)} MB`],
-  ], 26);
+  } catch (error) {
+    tui.fail();
+    throw error;
+  }
 }
 
 async function processItem(item: HtmlItem) {

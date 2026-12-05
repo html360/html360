@@ -1,5 +1,5 @@
-import c from "ansi-colors";
 import { SingleBar } from "cli-progress";
+import { c } from "./tui";
 
 function createProgressBar(): SingleBar {
   const barsize = Math.min(40, (process.stdout.columns || 40) - 20);

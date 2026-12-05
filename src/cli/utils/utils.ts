@@ -1,3 +1,4 @@
+import os from "node:os";
 import { resourceUsage } from "node:process";
 
 export const toMB = (bytes: number) => (bytes / 1024 / 1024);
@@ -32,3 +33,7 @@ export async function silent(fn: () => Promise<any>) {
   } catch { }
 }
 
+export function getThreadCount(taskCount: number) {
+  const cpuCount = os.availableParallelism?.() ?? os.cpus().length;
+  return Math.max(1, Math.min(cpuCount - 1, taskCount));
+}

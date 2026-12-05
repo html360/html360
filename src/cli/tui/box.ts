@@ -1,5 +1,4 @@
-import c from "ansi-colors";
-import { visibleLength } from "./tui";
+import { c, visibleLength } from "./tui";
 
 export type BoxRow = [string, string] | null | undefined;
 
