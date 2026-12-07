@@ -14,17 +14,18 @@ import { HtmlOptions } from "./html-options";
 import { getAutoNavState, getMapState } from "../../utils/builder-utils";
 import { buildHtmlItems } from "./html-item-builder";
 import { HtmlItem } from "./html-item";
-import { resolveAndVerifyPaths } from "../../utils/paths-resolver";
+import { resolvePaths } from "../../utils/resolve-paths";
 import { createBuildTui } from "./html-builder-tui";
+import { Config } from "../../types/config";
 
-export async function buildHtml(rawPaths: string[], options: HtmlOptions) {
+export async function buildHtml(rawPaths: string[], options: HtmlOptions, config: Config) {
   const tui = createBuildTui(rawPaths.length);
 
   try {
-    const imgPaths = await resolveAndVerifyPaths(rawPaths);
+    const imgPaths = await resolvePaths(rawPaths);
     tui.setTotal(imgPaths.length);
 
-    const ctx = await getHtmlContext(imgPaths, options);
+    const ctx = await getHtmlContext(imgPaths, options, config);
     const limit = pLimit(ctx.threadCount);
     const items = buildHtmlItems(imgPaths, ctx);
 

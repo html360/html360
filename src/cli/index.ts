@@ -6,9 +6,9 @@ import { installMenu, uninstallMenu } from "./commands/menu/menu";
 import { configure } from "./commands/configure/configure";
 import { logger } from "./utils/logger";
 import { CanceledError } from "./errors/canceled-error";
-import { startServer } from "./commands/serve/serve";
 import { tui } from "./commands/tui/tui";
 import { runHtmlPipeline } from "./commands/html/html-pipeline";
+import { serve } from "./commands/serve/serve";
 
 try {
   program
@@ -97,7 +97,7 @@ try {
     .command('serve')
     .description('Start a local server to view and save panoramas directly')
     .option('-p, --port <number>', 'Port to listen on', '3600')
-    .action(startServer);
+    .action(serve);
 
 
   IS_DEV && program

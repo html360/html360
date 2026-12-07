@@ -1,4 +1,4 @@
-import { formatTime, getMaxRamMB, getThreadCount, silent } from "../../utils/utils";
+import { formatTime, getMaxRamMB, getThreadCount } from "../../utils/utils";
 import { c, doneSymbol, p } from "../../tui/tui";
 import { createSpinner } from "../../tui/spinner";
 
@@ -15,6 +15,7 @@ export function createBuildTui(initialTotal: number) {
   let total = initialTotal;
 
   const s = createSpinner();
+  p.log.message();
   s.start(progress(processed, total));
 
   return {

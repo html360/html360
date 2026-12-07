@@ -10,10 +10,10 @@ import pkg from "../../../../package.json" with { type: "json" };
 import { getAutoNavState, getMapState } from "../../utils/builder-utils";
 import { buildMultiresItems } from "./multires-item-builder";
 import { MultiresItem } from "./multires-item";
-import { resolveAndVerifyPaths } from "../../utils/paths-resolver";
+import { resolvePaths } from "../../utils/resolve-paths";
 
 export async function buildMultires(rawPaths: string[], options: MultiresOptions) {
-  const imgPaths = await resolveAndVerifyPaths(rawPaths);
+  const imgPaths = await resolvePaths(rawPaths);
   const ctx = getMultiresContext(imgPaths, options);
   const items = buildMultiresItems(imgPaths, ctx);
 

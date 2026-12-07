@@ -27,8 +27,8 @@ export type FileError = {
 export async function getHtmlContext(
   imgPaths: string[],
   options: HtmlOptions,
+  config: Config,
 ): Promise<HtmlContext> {
-  const config = readConfig();
   const htmlChunks = await getHtmlChunks();
   const threadCount = getThreadCount(imgPaths.length);
 

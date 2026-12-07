@@ -1,6 +1,12 @@
+import { AddressInfo } from "node:net";
+import { runServer } from "../../server/server";
 import { c, doneSymbol, html360, p, tail } from "../../tui/tui";
+import { resolveRootDir } from "../../utils/resolve-root-dir";
+import { readConfig } from "../configure/configure";
 import { buildHtml } from "./html-builder";
 import { HtmlOptions } from "./html-options";
+import { formatDir } from "../../tui/format-dir";
+import { Config } from "../../types/config";
 
 export async function runHtmlPipeline(
   rawPaths: string[], options: HtmlOptions
@@ -8,42 +14,52 @@ export async function runHtmlPipeline(
   try {
     p.intro(html360);
 
-    const ctx = await buildHtml(rawPaths, options);
+    const config = readConfig();
 
-    if (!ctx.config.useServer) {
-      tail();
-      return;
+    await buildHtml(rawPaths, options, config);
+
+    if (config.useServer) {
+      await runHtmlServer(rawPaths, config);
     }
 
-    p.log.message(('Server running'), { symbol: doneSymbol });
-    p.log.message(c.dim("URL: http://localhost:3000"), { spacing: 0 })
-    p.log.message(c.dim("Press Ctrl+C to stop"), { spacing: 0 })
+    tail();
 
   } catch (error) {
     p.log.message();
     throw error;
   }
+}
 
+async function runHtmlServer(
+  rawPaths: string[], config: Config
+): Promise<void> {
+  const rootDir = await resolveRootDir(rawPaths);
 
+  await runServer({
+    rootDir,
+    config,
+    onEvent(event) {
+      switch (event.type) {
+        case "ready":
+          p.log.message("Server running", { symbol: doneSymbol });
+          p.log.message(
+            [
+              `${c.dim("Dir:")} ${formatDir(event.rootDir)}`,
+              `${c.dim("URL:")} http://localhost:${event.port}`,
+              `${c.dim("Press Ctrl+C to stop")}`,
+            ],
+            { spacing: 0 },
+          );
+          break;
 
-  // 5. Поднимаем HTTP-сервер
-  // try {
-  //   const { server, url } = await startServerFn(res.outDir, options.port ?? 3000);
+        case "save":
+          p.log.step(`${c.green("Saved:")} ${event.file}`);
+          break;
 
-  //   p.log.message("Server running", { symbol: doneSymbol });
-  //   p.log.message(
-  //     [
-  //       `${c.dim("URL:")} ${c.cyan.underline(url)}`,
-  //       c.dim("Press Ctrl+C to stop"),
-  //     ].join("\n"),
-  //     { symbol: c.gray("│"), spacing: 0 },
-  //   );
-
-  //   await waitForServerStop(server);
-  // } catch (err) {
-  //   p.log.error("Server failed");
-  //   p.outro("Failed with error");
-  //   console.error(err);
-  //   process.exitCode = 1;
-  // }
+        case "error":
+          p.log.error(event.message);
+          break;
+      }
+    },
+  });
 }
