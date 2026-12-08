@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "os";
+import * as p from "@clack/prompts";
 import { Config, defaultConfig } from "../../types/config";
 import { CanceledError } from "../../errors/canceled-error";
 import { mapUrlTemplate } from "../../../core/map-url";
-import { html360, p } from "../../tui/tui";
+import { tui } from "../../terminal/tui/tui";
 
 const CONFIG_PATH = path.join(os.homedir(), ".html360.json");
 
@@ -14,7 +15,7 @@ const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([\/\w .-]*)*\/?$/
 export async function configure() {
   const config = readConfig();
 
-  p.intro(html360);
+  tui.intro();
 
   const newConfig: Config =
     await p.group(
@@ -157,7 +158,7 @@ export async function configure() {
   const updatedConfig = { ...config, ...newConfig };
   saveConfig(updatedConfig);
 
-  p.outro(
+  tui.outro(
     "Configuration successfully saved to '.html360.json' in your home folder!",
   );
 }

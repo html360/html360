@@ -1,10 +1,10 @@
-import { c } from "./tui";
+import c from "ansi-colors";
 
 const FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"].map((f) =>
   c.cyan(f),
 );
 
-export function createSpinner() {
+export function spinner() {
   let timer: NodeJS.Timeout | null = null;
   let text = "";
   let tick = 0;

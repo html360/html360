@@ -1,8 +1,11 @@
-import { c, doneSymbol, html360, p, tail } from "../../tui/tui";
+import c from "ansi-colors";
+import * as p from "@clack/prompts";
+import { tui } from "../../terminal/tui/tui";
+import { fmt } from "../../terminal/fmt/fmt";
 
-export async function tui() {
+export async function test() {
 
-  p.intro(html360);
+  tui.intro();
 
   const s = p.spinner({
     frames: ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"].map((f) =>
@@ -19,7 +22,7 @@ export async function tui() {
     await new Promise((r) => setTimeout(r, 1000));
   }
   s.clear();
-  p.log.message(("Build completed"), { spacing: 0, symbol: doneSymbol });
+  p.log.message(("Build completed"), { spacing: 0, symbol: fmt.doneSymbol });
   p.log.message(
     [
       `${c.dim("Files:")}   ${"7/7"}`,
@@ -32,7 +35,7 @@ export async function tui() {
     },
   );
 
-  p.log.message(('Server running'), { symbol: doneSymbol });
+  p.log.message(('Server running'), { symbol: fmt.doneSymbol });
   p.log.message(c.dim("URL: http://localhost:3000"), { spacing: 0 })
   p.log.message(c.dim("Press Ctrl+C to stop"), { spacing: 0 })
 
@@ -58,7 +61,7 @@ export async function tui() {
   p.outro("Server stopped")
 
 
-  p.intro(html360);
+  p.intro();
 
   p.log.error(("Build failed"));
   // p.log.message("Build failed");

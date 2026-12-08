@@ -1,6 +1,8 @@
-import { formatTime, getMaxRamMB, getThreadCount } from "../../utils/utils";
-import { c, doneSymbol, p } from "../../tui/tui";
-import { createSpinner } from "../../tui/spinner";
+import c from "ansi-colors";
+import * as p from "@clack/prompts";
+import { getMaxRamMB, getThreadCount } from "../../utils/utils";
+import { fmt } from "../fmt/fmt";
+import { spinner } from "./spinner";
 
 type Stats = {
   start: number;
@@ -8,13 +10,13 @@ type Stats = {
   total: number;
 }
 
-export function createBuildTui(initialTotal: number) {
+export function forBuildHtml(initialTotal: number) {
   const start = performance.now();
   let processed = 0;
   let failed = 0;
   let total = initialTotal;
 
-  const s = createSpinner();
+  const s = spinner();
   p.log.message();
   s.start(progress(processed, total));
 
@@ -46,7 +48,7 @@ const progress = (n: number, total: number) => `Building ${n}/${total} files`;
 
 const printResult = (success: boolean, { start, count, total }: Stats) => {
   if (success) {
-    p.log.message("Build completed", { spacing: 0, symbol: doneSymbol });
+    p.log.message("Build completed", { spacing: 0, symbol: fmt.doneSymbol });
   } else {
     p.log.error("Build failed", { spacing: 0 });
   }
@@ -54,7 +56,7 @@ const printResult = (success: boolean, { start, count, total }: Stats) => {
   p.log.message(
     [
       `${c.dim("Files:")}   ${count}/${total}`,
-      `${c.dim("Time:")}    ${formatTime(performance.now() - start)}`,
+      `${c.dim("Time:")}    ${fmt.time(performance.now() - start)}`,
       `${c.dim("Threads:")} ${getThreadCount(total)}`,
       `${c.dim("Max RAM:")} ${getMaxRamMB().toFixed(0)} MB`,
     ],

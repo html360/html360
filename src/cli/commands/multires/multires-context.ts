@@ -19,8 +19,8 @@ export type MultiresContext = {
 export function getMultiresContext(
   imgPaths: string[],
   options: MultiresOptions,
+  config: Config,
 ): MultiresContext {
-  const config = readConfig();
   const templateHtml = fs.readFileSync(
     path.join(__dirname, TEMPLATE_HTML),
     "utf8",

@@ -74,10 +74,6 @@ web_modules/
 .cache
 .parcel-cache
 
-# Next.js build output
-.next
-out
-
 # Nuxt.js build / generate output
 .nuxt
 dist
@@ -140,4 +136,4 @@ vite.config.ts.timestamp-*
 
 .vscode
 
-test
+/test

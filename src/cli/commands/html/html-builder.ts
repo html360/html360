@@ -15,11 +15,11 @@ import { getAutoNavState, getMapState } from "../../utils/builder-utils";
 import { buildHtmlItems } from "./html-item-builder";
 import { HtmlItem } from "./html-item";
 import { resolvePaths } from "../../utils/resolve-paths";
-import { createBuildTui } from "./html-builder-tui";
 import { Config } from "../../types/config";
+import { baseTui } from "../../terminal/tui/tui";
 
 export async function buildHtml(rawPaths: string[], options: HtmlOptions, config: Config) {
-  const tui = createBuildTui(rawPaths.length);
+  const tui = baseTui.forBuildHtml(rawPaths.length);
 
   try {
     const imgPaths = await resolvePaths(rawPaths);

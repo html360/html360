@@ -1,36 +1,34 @@
-import { AddressInfo } from "node:net";
+import open from "open";
 import { runServer } from "../../server/server";
-import { c, doneSymbol, html360, p, tail } from "../../tui/tui";
+import { tui } from "../../terminal/tui/tui";
 import { resolveRootDir } from "../../utils/resolve-root-dir";
 import { readConfig } from "../configure/configure";
 import { buildHtml } from "./html-builder";
 import { HtmlOptions } from "./html-options";
-import { formatDir } from "../../tui/format-dir";
 import { Config } from "../../types/config";
 
 export async function runHtmlPipeline(
   rawPaths: string[], options: HtmlOptions
 ): Promise<void> {
   try {
-    p.intro(html360);
+    tui.intro();
 
     const config = readConfig();
-
     await buildHtml(rawPaths, options, config);
 
     if (config.useServer) {
-      await runHtmlServer(rawPaths, config);
+      await runServerAux(rawPaths, config);
     }
 
-    tail();
+    tui.outro();
 
   } catch (error) {
-    p.log.message();
+    tui.gap();
     throw error;
   }
 }
 
-async function runHtmlServer(
+async function runServerAux(
   rawPaths: string[], config: Config
 ): Promise<void> {
   const rootDir = await resolveRootDir(rawPaths);
@@ -39,26 +37,11 @@ async function runHtmlServer(
     rootDir,
     config,
     onEvent(event) {
-      switch (event.type) {
-        case "ready":
-          p.log.message("Server running", { symbol: doneSymbol });
-          p.log.message(
-            [
-              `${c.dim("Dir:")} ${formatDir(event.rootDir)}`,
-              `${c.dim("URL:")} http://localhost:${event.port}`,
-              `${c.dim("Press Ctrl+C to stop")}`,
-            ],
-            { spacing: 0 },
-          );
-          break;
-
-        case "save":
-          p.log.step(`${c.green("Saved:")} ${event.file}`);
-          break;
-
-        case "error":
-          p.log.error(event.message);
-          break;
+      if (event.type === "ready") {
+        tui.serverReady(event.rootDir, event.url);
+        if (config.openBrowser) {
+          open(event.url);
+        }
       }
     },
   });

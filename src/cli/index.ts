@@ -4,11 +4,12 @@ import pkg from "../../package.json" with { type: "json" };
 import { buildMultires } from "./commands/multires/multires-builder";
 import { installMenu, uninstallMenu } from "./commands/menu/menu";
 import { configure } from "./commands/configure/configure";
-import { logger } from "./utils/logger";
+import { out } from "./terminal/out/out";
 import { CanceledError } from "./errors/canceled-error";
-import { tui } from "./commands/tui/tui";
+import { test } from "./commands/test/test";
 import { runHtmlPipeline } from "./commands/html/html-pipeline";
 import { serve } from "./commands/serve/serve";
+import { runMultireslPipeline } from "./commands/multires/multires-pipeline";
 
 try {
   program
@@ -76,7 +77,7 @@ try {
       "-d, --debug",
       "debug mode (print status info and keep intermediate files)",
     )
-    .action(buildMultires);
+    .action(runMultireslPipeline);
 
   program
     .command("install-menu")
@@ -101,9 +102,9 @@ try {
 
 
   IS_DEV && program
-    .command('tui')
-    .description('Terminal user interface experiments')
-    .action(tui);
+    .command('test')
+    .description('test')
+    .action(test);
 
   if (process.argv.length > 2) {
     await program.parseAsync(process.argv);
@@ -114,9 +115,9 @@ try {
   if (error instanceof CanceledError) {
     process.exitCode = 130;
   } else {
-    logger.error(error);
+    out.error(error);
     process.exitCode = 1;
   }
 } finally {
-  console.log();
+  out.newline();
 }

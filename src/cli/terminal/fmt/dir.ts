@@ -1,6 +1,6 @@
 import os from 'node:os';
 
-export function formatDir(targetPath: string, columns = process.stdout.columns || 80) {
+export function dir(targetPath: string, columns = process.stdout.columns || 80) {
   // 1. Заменяем домашнюю директорию на ~
   const home = os.homedir();
   let displayPath = targetPath.startsWith(home)

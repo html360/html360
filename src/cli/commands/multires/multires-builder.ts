@@ -1,7 +1,7 @@
 import { html360Gen } from "html360-gen";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
-import { logger } from "../../utils/logger";
+import { out } from "../../terminal/out/out";
 import { defaultState, State } from "../../../core/state";
 import { getMultiresContext } from "./multires-context";
 import { isNil } from "../../utils/utils";
@@ -11,16 +11,18 @@ import { getAutoNavState, getMapState } from "../../utils/builder-utils";
 import { buildMultiresItems } from "./multires-item-builder";
 import { MultiresItem } from "./multires-item";
 import { resolvePaths } from "../../utils/resolve-paths";
+import { Config } from "../../types/config";
 
-export async function buildMultires(rawPaths: string[], options: MultiresOptions) {
+export async function buildMultires(rawPaths: string[], options: MultiresOptions, config: Config) {
   const imgPaths = await resolvePaths(rawPaths);
-  const ctx = getMultiresContext(imgPaths, options);
+  const ctx = getMultiresContext(imgPaths, options, config);
   const items = buildMultiresItems(imgPaths, ctx);
 
   for (const item of items) {
-    logger.info(`Start ${item.imgFileName}`);
+    out.info(`Start ${item.imgFileName}`);
     await processItem(item);
-    logger.success(`Finish ${item.imgFileName}`);
+    out.success(`Finish ${item.imgFileName}`);
+    out.newline();
   }
 }
 

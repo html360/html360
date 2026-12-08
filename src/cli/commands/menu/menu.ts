@@ -2,7 +2,7 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import ws from "windows-shortcuts";
 import { fileURLToPath } from "url";
-import { logger } from "../../utils/logger";
+import { out } from "../../terminal/out/out";
 import { silent } from "../../utils/utils";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -26,12 +26,12 @@ export async function installMenu(): Promise<void> {
   await clear();
   const menuItems = getMenuItems();
   await Promise.all(menuItems.map((x) => createMenu(x.path, x.args)));
-  logger.success(`"Send To" menu shortcut created successfully!`);
+  out.success(`"Send To" menu shortcut created successfully!`);
 }
 
 export async function uninstallMenu(): Promise<void> {
   await clear();
-  logger.success("Menu shortcut removed successfully.");
+  out.success("Menu shortcut removed successfully.");
 }
 
 function getMenuItems(): MenuItems[] {

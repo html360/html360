@@ -5,6 +5,7 @@ import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { Config } from "../types/config";
+import { tui } from "../terminal/tui/tui";
 
 
 const API_VERSION = 1;
@@ -23,7 +24,7 @@ const MIME_TYPES: Record<string, string> = {
 };
 
 export type ServerEvent =
-  | { type: "ready"; port: number; rootDir: string }
+  | { type: "ready"; rootDir: string; url: string }
   | { type: "save"; file: string }
   | { type: "response"; method: string; pathname: string; status: number; durationMs: number }
   | { type: "error"; message: string; error?: unknown };
@@ -183,23 +184,28 @@ export async function runServer({
   });
 
   const port = await listenOnFreePort(server, startPort, host);
-  onEvent?.({ type: "ready", port, rootDir });
+  const url = `http://localhost:${port}`;
 
-  // Ждём Ctrl+C / SIGTERM и корректно завершаем сервер
-  await new Promise<void>((resolve) => {
-    const onStop = () => {
-      process.off("SIGINT", onStop);
-      process.off("SIGTERM", onStop);
+  try {
+    onEvent?.({ type: "ready", rootDir, url });
 
-      process.stdout.write("\r\x1b[2K");
+    // Ждём Ctrl+C / SIGTERM
+    await new Promise<void>((resolve) => {
+      const onStop = () => {
+        process.off("SIGINT", onStop);
+        process.off("SIGTERM", onStop);
+        tui.clearLine();
+        resolve();
+      };
 
-      server.close(() => resolve());
-      server.closeAllConnections();
-    };
-
-    process.on("SIGINT", onStop);
-    process.on("SIGTERM", onStop);
-  });
+      process.on("SIGINT", onStop);
+      process.on("SIGTERM", onStop);
+    });
+  } finally {
+    // Гарантированно закрываем сервер при любом исходе (штатный выход или ошибка в onEvent)
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
 }
 
 function listenOnFreePort(server: http.Server, port: number, host: string): Promise<number> {
