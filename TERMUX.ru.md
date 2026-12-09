@@ -21,52 +21,10 @@ termux-setup-storage
 ### Шаг 2. Установка Node.js, html360 и Sharp (WebAssembly)
 Скопируйте и вставьте эту команду целиком — она сама обновит пакеты, установит Node.js, `html360` и настроит движок сжатия 8K для Android:
 ```bash
-yes | pkg update && yes | pkg upgrade -o Dpkg::Options::="--force-confnew" && pkg install -y nodejs-lts && npm install -g http-server && npm install -g html360 && npm install --prefix $(npm root -g)/html360 --no-save --cpu=wasm32 sharp @img/sharp-wasm32
+yes | pkg update && yes | pkg upgrade -o Dpkg::Options::="--force-confnew" && pkg install -y nodejs-lts && npm install -g html360 && npm install --prefix $(npm root -g)/html360 --no-save --cpu=wasm32 sharp @img/sharp-wasm32
 ```
 
-## 3. Удобный запуск всей папки + локальный сервер
-
-Чтобы не перечислять имена файлов вручную и не сталкиваться с блокировкой локальных файлов в мобильном браузере, добавим удобную функцию для `html360`. При запуске без параметров она упакует **все фотографии** в текущей папке и сразу откроет браузер.
-
-Выполните эту команду один раз:
-```bash
-cat << 'EOF' >> ~/.bashrc
-
-h360() {
-  shopt -s nullglob nocaseglob
-  local files=(*.jpg *.jpeg *.png)
-  shopt -u nullglob nocaseglob
-
-  if [ ${#files[@]} -eq 0 ]; then
-    echo "В текущей папке нет изображений (.jpg, .jpeg, .png)"
-    return 1
-  fi
-
-  html360 "$@" "${files[@]}"
-
-  # Возвращаем курсор и жестко переводим строку, чтобы не затирать вывод
-  local status=$?
-  tput cnorm 2>/dev/null
-  echo -e "\n"
-  if [ $status -ne 0 ]; then
-    return $status
-  fi
-
-  pkill -f http-server 2>/dev/null
-  http-server . -o -c-1
-}
-EOF
-
-source ~/.bashrc
-```
-
-Удалить
-```bash
-nano ~/.bashrc
-```
-
-
-## 4. Как пользоваться
+## 3. Как пользоваться
 
 1. Скопируйте все панорамы в отдельную папку. Например, downloads/html360 
 
@@ -75,13 +33,13 @@ nano ~/.bashrc
 cd ~/storage/downloads/html360
 ```
 
-2. Запустите:
+3. Запустите:
 ```bash
-h360
+html360 . && html360 serve .
 ```
-3. Программа сама соберет `.html` файлы для всех фото в папке и автоматически откроет браузер для просмотра или сборки 3D-тура.
+4. Программа сама соберет `.html` файлы для всех фото в папке и автоматически откроет браузер для просмотра или сборки 3D-тура.
 
-## 5. Настройки
+## 4. Настройки
 1. Termux. Показ над другими приложениями.
 2. Termux. Аккумулятор без ограничений.     
 
@@ -124,6 +82,47 @@ echo $COLUMNS
 
 ```bash
 
+```
+
+### Удобный запуск всей папки + локальный сервер
+
+Чтобы не перечислять имена файлов вручную и не сталкиваться с блокировкой локальных файлов в мобильном браузере, добавим удобную функцию для `html360`. При запуске без параметров она упакует **все фотографии** в текущей папке и сразу откроет браузер.
+
+Выполните эту команду один раз:
+```bash
+cat << 'EOF' >> ~/.bashrc
+
+h360() {
+  shopt -s nullglob nocaseglob
+  local files=(*.jpg *.jpeg *.png)
+  shopt -u nullglob nocaseglob
+
+  if [ ${#files[@]} -eq 0 ]; then
+    echo "В текущей папке нет изображений (.jpg, .jpeg, .png)"
+    return 1
+  fi
+
+  html360 "$@" "${files[@]}"
+
+  # Возвращаем курсор и жестко переводим строку, чтобы не затирать вывод
+  local status=$?
+  tput cnorm 2>/dev/null
+  echo -e "\n"
+  if [ $status -ne 0 ]; then
+    return $status
+  fi
+
+  pkill -f http-server 2>/dev/null
+  http-server . -o -c-1
+}
+EOF
+
+source ~/.bashrc
+```
+
+Удалить
+```bash
+nano ~/.bashrc
 ```
 
 
