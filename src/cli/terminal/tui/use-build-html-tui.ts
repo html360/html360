@@ -10,7 +10,7 @@ type Stats = {
   total: number;
 }
 
-export function forBuildHtml(initialTotal: number) {
+export function useBuildHtmlTui(initialTotal: number) {
   const start = performance.now();
   let processed = 0;
   let failed = 0;

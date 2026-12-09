@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { program } from "commander";
 import pkg from "../../package.json" with { type: "json" };
-import { buildMultires } from "./commands/multires/multires-builder";
 import { installMenu, uninstallMenu } from "./commands/menu/menu";
 import { configure } from "./commands/configure/configure";
 import { out } from "./terminal/out/out";
@@ -80,6 +79,14 @@ try {
     .action(runMultireslPipeline);
 
   program
+    .command('serve')
+    .description('Start a local server to view and edit panoramas')
+    .argument('[dir]', 'Path to directory to process', '.')
+    .option('-p, --port <number>', 'Port to listen on', '3600')
+    .option('-o, --open', 'Open panorama in browser automatically')
+    .action(serve);
+
+  program
     .command("install-menu")
     .description('Add html360 to Windows "Send To" menu')
     .action(installMenu);
@@ -93,13 +100,6 @@ try {
     .command("config")
     .description('Configure global settings for all panoramas')
     .action(configure);
-
-  program
-    .command('serve')
-    .description('Start a local server to view and save panoramas directly')
-    .option('-p, --port <number>', 'Port to listen on', '3600')
-    .action(serve);
-
 
   IS_DEV && program
     .command('test')

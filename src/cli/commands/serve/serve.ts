@@ -1,14 +1,24 @@
-import http from 'node:http';
-import fs from 'node:fs/promises';
-import { createReadStream, existsSync } from 'node:fs';
-import path from 'node:path';
-import { Config } from '../../types/config';
+import open from "open";
+import { ServeOptions } from './serve-options';
+import { tui } from '../../terminal/tui/tui';
+import { resolveRootDir } from '../../utils/resolve-root-dir';
+import { runServer } from '../../server/server';
 
-export interface ServeOptions {
-  rootDir: string;
-  config: Config;
-}
-
-export async function serve({rootDir, config}: ServeOptions) {
-  //TODO
+export async function serve(dir: string, options: ServeOptions) {
+  await tui.withIntro(async () => {
+    const rootDir = await resolveRootDir([dir]);
+    
+    await runServer({
+      rootDir,
+      startPort: Number(options.port),
+      onEvent(event) {
+        if (event.type === "ready") {
+          tui.serverReady(event.rootDir, event.url);
+          if (options.open) {
+            open(event.url);
+          }
+        }
+      },
+    });
+  });
 }

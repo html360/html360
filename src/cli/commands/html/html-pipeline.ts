@@ -10,22 +10,14 @@ import { Config } from "../../types/config";
 export async function runHtmlPipeline(
   rawPaths: string[], options: HtmlOptions
 ): Promise<void> {
-  try {
-    tui.intro();
-
+  await tui.withIntro(async () => {
     const config = readConfig();
     await buildHtml(rawPaths, options, config);
 
     if (config.useServer) {
       await runServerAux(rawPaths, config);
     }
-
-    tui.outro();
-
-  } catch (error) {
-    tui.gap();
-    throw error;
-  }
+  });
 }
 
 async function runServerAux(
@@ -35,7 +27,7 @@ async function runServerAux(
 
   await runServer({
     rootDir,
-    config,
+    startPort: config.serverPort,
     onEvent(event) {
       if (event.type === "ready") {
         tui.serverReady(event.rootDir, event.url);

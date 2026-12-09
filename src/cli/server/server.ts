@@ -4,9 +4,7 @@ import { createReadStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import crypto from "node:crypto";
-import { Config } from "../types/config";
 import { tui } from "../terminal/tui/tui";
-
 
 const API_VERSION = 1;
 
@@ -31,7 +29,7 @@ export type ServerEvent =
 
 export interface RunServerOptions {
   rootDir: string;
-  config: Config;
+  startPort: number,
   onEvent?: (event: ServerEvent) => void;
 }
 
@@ -42,11 +40,10 @@ function isInsideRoot(rootDir: string, targetPath: string): boolean {
 
 export async function runServer({
   rootDir: rawRootDir,
-  config,
+  startPort,
   onEvent,
 }: RunServerOptions): Promise<void> {
   const rootDir = await fs.realpath(path.resolve(rawRootDir));
-  const startPort = config.serverPort;
   const host = "127.0.0.1";
 
   const server = http.createServer(async (req, res) => {

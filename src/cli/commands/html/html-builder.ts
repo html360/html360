@@ -19,7 +19,7 @@ import { Config } from "../../types/config";
 import { baseTui } from "../../terminal/tui/tui";
 
 export async function buildHtml(rawPaths: string[], options: HtmlOptions, config: Config) {
-  const tui = baseTui.forBuildHtml(rawPaths.length);
+  const tui = baseTui.useBuildHtmlTui(rawPaths.length);
 
   try {
     const imgPaths = await resolvePaths(rawPaths);

@@ -33,12 +33,12 @@ async function runServerAux(
 
   await runServer({
     rootDir,
-    config,
+    startPort: config.serverPort,
     onEvent(event) {
       if (event.type === "ready") {
         out.info(`Server running`);
         out.info(`Dir ${fmt.dir(event.rootDir)}`);
-        out.info(`URL ${fmt.dir(event.url)}`);
+        out.info(`URL ${event.url}`);
         out.info(`Press Ctrl+C to stop`);
         if (config.openBrowser) {
           open(event.url);
