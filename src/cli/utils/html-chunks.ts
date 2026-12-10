@@ -5,8 +5,10 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const STATE = "{{STATE}}";
-const PANORAMA_DATA = "{{PANORAMA_DATA}}";
+export const SIGNATURE = "{{SIGNATURE}}";
+export const TITLE = "{{TITLE}}";
+export const PANORAMA_DATA = "{{PANORAMA_DATA}}";
+export const STATE = "{{STATE}}";
 
 export const TEMPLATE_HTML = "template.html";
 

@@ -5,6 +5,7 @@ import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { tui } from "../terminal/tui/tui";
+import { isCompatibleHtmlFile } from "../utils/is-compatible-html-file";
 
 const API_VERSION = 1;
 
@@ -150,7 +151,7 @@ export async function runServer({
         const indexHtml = path.join(filePath, "index.html");
         const indexStats = await fs.stat(indexHtml).catch(() => null);
 
-        if (indexStats?.isFile()) {
+        if (indexStats?.isFile() && (await isCompatibleHtmlFile(indexHtml))) {
           filePath = indexHtml;
         } else {
           const html = await renderDirectoryIndex(filePath, rootDir);
@@ -165,6 +166,13 @@ export async function runServer({
       }
 
       const ext = path.extname(filePath).toLowerCase();
+
+      if (ext === "html" && !(await isCompatibleHtmlFile(filePath))) {
+        res.writeHead(404);
+        res.end("Not found");
+        return;
+      }
+
       const contentType = MIME_TYPES[ext] || "application/octet-stream";
 
       res.writeHead(200, { "Content-Type": contentType });
@@ -251,10 +259,15 @@ async function renderDirectoryIndex(dirPath: string, rootDir: string): Promise<s
     .map((e) => e.name)
     .sort(sortAlpha);
 
-  const htmlFiles = entries
+  const rawHtmlFiles = entries
     .filter((e) => e.isFile() && e.name.endsWith(".html"))
     .map((e) => e.name)
     .sort(sortAlpha);
+
+  const flags = await Promise.all(
+    rawHtmlFiles.map((name) => isCompatibleHtmlFile(path.join(dirPath, name)))
+  );
+  const htmlFiles = rawHtmlFiles.filter((_, i) => flags[i]);
 
   const dirLinks = dirs
     .map((name) => `<li>📁 <a href="./${encodeURIComponent(name)}/">${escapeHtml(name)}/</a></li>`)

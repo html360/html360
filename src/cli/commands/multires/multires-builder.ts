@@ -6,12 +6,13 @@ import { defaultState, State } from "../../../core/state";
 import { getMultiresContext } from "./multires-context";
 import { isNil } from "../../utils/utils";
 import { MultiresOptions } from "./multires-options";
-import pkg from "../../../../package.json" with { type: "json" };
 import { getAutoNavState, getMapState } from "../../utils/builder-utils";
 import { buildMultiresItems } from "./multires-item-builder";
 import { MultiresItem } from "./multires-item";
 import { resolvePaths } from "../../utils/resolve-paths";
 import { Config } from "../../types/config";
+import { HTML360_SIGNATURE, HTML360_VERSION } from "../../../core/constants";
+import { PANORAMA_DATA, SIGNATURE, STATE, TITLE } from "../../utils/html-chunks";
 
 export async function buildMultires(rawPaths: string[], options: MultiresOptions, config: Config) {
   const imgPaths = await resolvePaths(rawPaths);
@@ -43,12 +44,13 @@ async function processItem(item: MultiresItem) {
 
   const stateJSON = await getStateJSON(item);
   let html = item.ctx.templateHtml
-    .replace("{{TITLE}}", item.tabTitle)
+    .replace(SIGNATURE, HTML360_SIGNATURE)
+    .replace(TITLE, item.tabTitle)
     .replace(
-      "{{PANORAMA_DATA}}",
-      "<!-- In multiresolution mode {{PANORAMA_DATA}} is empty -->",
+      PANORAMA_DATA,
+      `<!-- In multiresolution mode panorama data is empty -->`,
     )
-    .replace("{{STATE}}", stateJSON);
+    .replace(STATE, stateJSON);
 
   fs.writeFileSync(item.htmlPath, html);
 }
@@ -94,7 +96,7 @@ async function getStateJSON(item: MultiresItem) {
     title: item.ctx.config.title || (item.ctx.config.useImageNameAsTitle ? item.imgName : ""),
     author: item.ctx.config.author,
     authorURL: item.ctx.config.authorUrl,
-    version: pkg.version,
+    version: HTML360_VERSION,
   };
 
   return JSON.stringify(state);

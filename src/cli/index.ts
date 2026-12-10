@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { program } from "commander";
-import pkg from "../../package.json" with { type: "json" };
 import { installMenu, uninstallMenu } from "./commands/menu/menu";
 import { configure } from "./commands/configure/configure";
 import { out } from "./terminal/out/out";
@@ -9,12 +8,13 @@ import { test } from "./commands/test/test";
 import { runHtmlPipeline } from "./commands/html/html-pipeline";
 import { serve } from "./commands/serve/serve";
 import { runMultireslPipeline } from "./commands/multires/multires-pipeline";
+import { HTML360_DESCRIPTION, HTML360_NAME, HTML360_VERSION } from "../core/constants";
 
 try {
   program
-    .name(pkg.name)
-    .description(pkg.description)
-    .version(pkg.version, "-v");
+    .name(HTML360_NAME)
+    .description(HTML360_DESCRIPTION)
+    .version(HTML360_VERSION, "-v");
 
   program
     .argument("<paths...>", "Paths to panorama images or directories to process")

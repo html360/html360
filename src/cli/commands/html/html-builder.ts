@@ -9,7 +9,6 @@ import { getMimeType, verifyFileFormat } from "../../utils/supported-formats";
 import { writeAsync } from "../../utils/stream";
 import { defaultState, State } from "../../../core/state";
 import { getHtmlContext } from "./html-context";
-import pkg from "../../../../package.json" with { type: "json" };
 import { HtmlOptions } from "./html-options";
 import { getAutoNavState, getMapState } from "../../utils/builder-utils";
 import { buildHtmlItems } from "./html-item-builder";
@@ -17,6 +16,8 @@ import { HtmlItem } from "./html-item";
 import { resolvePaths } from "../../utils/resolve-paths";
 import { Config } from "../../types/config";
 import { baseTui } from "../../terminal/tui/tui";
+import { HTML360_SIGNATURE, HTML360_VERSION } from "../../../core/constants";
+import { TITLE, SIGNATURE } from "../../utils/html-chunks";
 
 export async function buildHtml(rawPaths: string[], options: HtmlOptions, config: Config) {
   const tui = baseTui.useBuildHtmlTui(rawPaths.length);
@@ -79,7 +80,10 @@ async function processItem(item: HtmlItem) {
 }
 
 async function writeFirst(writeStream: fs.WriteStream, item: HtmlItem) {
-  const first = item.ctx.htmlChunks.first.replace("{{TITLE}}", item.tabTitle);
+  const first = item.ctx.htmlChunks.first
+    .replace(SIGNATURE, HTML360_SIGNATURE)
+    .replace(TITLE, item.tabTitle);
+
   await writeAsync(writeStream, first);
 }
 
@@ -125,7 +129,7 @@ async function writeState(writeStream: fs.WriteStream, item: HtmlItem) {
     title: item.ctx.config.title || (item.ctx.config.useImageNameAsTitle ? item.imgName : ""),
     author: item.ctx.config.author,
     authorURL: item.ctx.config.authorUrl,
-    version: pkg.version,
+    version: HTML360_VERSION,
   };
 
   const json = JSON.stringify(state);
