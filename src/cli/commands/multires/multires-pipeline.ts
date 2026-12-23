@@ -6,6 +6,7 @@ import { out } from "../../terminal/out/out";
 import { buildMultires } from "./multires-builder";
 import { MultiresItem } from "./multires-item";
 import { Config } from "../../types/config";
+import { fmt } from "../../terminal/fmt/fmt";
 
 export async function runMultireslPipeline(
   rawPaths: string[], options: MultiresOptions
@@ -37,7 +38,7 @@ async function runServerAux(
     onEvent(event) {
       if (event.type === "ready") {
         out.info(`Server running`);
-        // out.info(`Dir ${fmt.dir(event.rootDir)}`);
+        out.info(`Dir ${fmt.dir(event.rootDir)}`);
         out.info(`URL ${event.url}`);
         out.info(`Press Ctrl+C to stop`);
         if (config.openBrowser) {

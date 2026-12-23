@@ -4,7 +4,6 @@ import { tui } from "../../terminal/tui/tui";
 import { readConfig } from "../configure/configure";
 import { buildHtml } from "./html-builder";
 import { HtmlOptions } from "./html-options";
-import { HtmlContext } from "./html-context";
 import { HtmlItem } from "./html-item";
 import { Config } from "../../types/config";
 
@@ -33,7 +32,7 @@ async function runServerAux(
     startPort,
     onEvent(event) {
       if (event.type === "ready") {
-        tui.serverReady("??????", event.url);
+        tui.serverReady(event.rootDir, event.url);
         if (config.openBrowser) {
           open(event.url);
         }

@@ -10,7 +10,7 @@ export async function serve(dirPath: string, options: ServeOptions) {
       startPort: Number(options.port),
       onEvent(event) {
         if (event.type === "ready") {
-          tui.serverReady("????", event.url);
+          tui.serverReady(event.rootDir, event.url);
           if (options.open) {
             open(event.url);
           }

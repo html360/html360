@@ -6,6 +6,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { tui } from "../terminal/tui/tui";
 import { isCompatibleHtmlFile } from "../utils/is-compatible-html-file";
+import { API_PREFIX } from "../../core/constants";
 
 const HOST = "127.0.0.1";
 
@@ -22,41 +23,35 @@ const MIME_TYPES: Record<string, string> = {
   ".ico": "image/x-icon",
 };
 
-export interface PanoItem {
+export type PanoItem = {
   type: "html" | "multires";
   title: string;
   path: string;
 }
 
 export type ServerEvent =
-  | { type: "ready"; itemsCount: number; url: string }
+  | { type: "ready"; itemsCount: number; url: string, rootDir: string }
   | { type: "save"; file: string }
   | { type: "response"; method: string; pathname: string; status: number; durationMs: number }
   | { type: "error"; message: string; error?: unknown };
 
-export interface RunServerOptions {
+export type RunServerOptions = {
   items: PanoItem[];
   startPort: number;
   onEvent?: (event: ServerEvent) => void;
 }
 
-export interface RunServerFromDirOptions {
+export type RunServerFromDirOptions = {
   dirPath: string;
   startPort: number;
   onEvent?: (event: ServerEvent) => void;
 }
 
-interface IndexedPano {
-  item: PanoItem;
-  urlPath: string;   // "/kitchen.html" или "/T1/"
-  htmlPath: string;  // реальный путь к .html (или index.html)
-  baseDir: string;   // директория файла (для multires — корень ассетов)
-}
-
-interface PanoRegistry {
-  items: IndexedPano[];
-  htmlMap: Map<string, IndexedPano>;
-  multiresList: IndexedPano[];
+type PanoRegistry = {
+  rootDir: string;
+  items: PanoItem[];
+  allowedHtmlFiles: Set<string>;
+  multiresDirs: Set<string>;
 }
 
 export async function runServer({
@@ -64,14 +59,14 @@ export async function runServer({
   startPort,
   onEvent,
 }: RunServerOptions): Promise<void> {
-  const registry = await buildRegistry(items);
+  const registry = buildRegistry(items);
   const server = http.createServer((req, res) => handleRequest(req, res, registry, onEvent));
 
   const port = await listenOnFreePort(server, startPort, HOST);
-  const url = `http://localhost:${port}`;
+  const url = `http://${HOST}:${port}`;
 
   try {
-    onEvent?.({ type: "ready", itemsCount: registry.items.length, url });
+    onEvent?.({ type: "ready", itemsCount: registry.items.length, url, rootDir: registry.rootDir });
     await waitForShutdownSignal();
   } finally {
     server.closeAllConnections();
@@ -95,7 +90,7 @@ async function scanDirectory(dirPath: string): Promise<PanoItem[]> {
     a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 
   const sorted = entries
-    .filter((e) => !e.name.startsWith("."))
+    .filter((e) => !e.name.startsWith(".") && !e.isSymbolicLink())
     .sort((a, b) => sortAlpha(a.name, b.name));
 
   const results: PanoItem[] = [];
@@ -109,7 +104,8 @@ async function scanDirectory(dirPath: string): Promise<PanoItem[]> {
       }
     } else if (entry.isDirectory()) {
       const indexHtml = path.join(fullPath, "index.html");
-      const stats = await fs.stat(indexHtml).catch(() => null);
+      // lstat гарантирует, что index.html внутри папки — обычный файл, а не симлинк
+      const stats = await fs.lstat(indexHtml).catch(() => null);
       if (stats?.isFile() && (await isCompatibleHtmlFile(indexHtml))) {
         results.push({ type: "multires", title: entry.name, path: indexHtml });
       }
@@ -119,41 +115,27 @@ async function scanDirectory(dirPath: string): Promise<PanoItem[]> {
   return results;
 }
 
-async function buildRegistry(rawItems: PanoItem[]): Promise<PanoRegistry> {
-  const resolved = await Promise.all(
-    rawItems.map(async (item) => {
-      const htmlPath = await fs.realpath(path.resolve(item.path));
-      const baseDir = path.dirname(htmlPath);
-      return { item, htmlPath, baseDir };
-    })
-  );
+function buildRegistry(rawItems: PanoItem[]): PanoRegistry {
+  const allowedHtmlFiles = new Set<string>();
+  const multiresDirs = new Set<string>();
+  const items: PanoItem[] = [];
 
-  // Общий корень всех директорий для сохранения относительных ссылок
-  const commonRoot = findCommonRoot(resolved.map((r) => r.baseDir));
+  for (const item of rawItems) {
+    const htmlPath = path.resolve(item.path);
+    items.push({ ...item, path: htmlPath });
+    allowedHtmlFiles.add(htmlPath);
 
-  const htmlMap = new Map<string, IndexedPano>();
-  const multiresList: IndexedPano[] = [];
-  const indexedItems: IndexedPano[] = [];
-
-  for (const { item, htmlPath, baseDir } of resolved) {
-    if (item.type === "html") {
-      const rel = path.relative(commonRoot, htmlPath).split(path.sep).join("/");
-      const urlPath = `/${rel}`;
-      const entry: IndexedPano = { item, urlPath, htmlPath, baseDir };
-      htmlMap.set(urlPath, entry);
-      indexedItems.push(entry);
-    } else {
-      const rel = path.relative(commonRoot, baseDir).split(path.sep).join("/");
-      const urlPath = rel ? `/${rel}/` : "/";
-      const entry: IndexedPano = { item, urlPath, htmlPath, baseDir };
-      multiresList.push(entry);
-      indexedItems.push(entry);
+    if (item.type === "multires") {
+      multiresDirs.add(path.dirname(htmlPath));
     }
   }
 
-  multiresList.sort((a, b) => b.urlPath.length - a.urlPath.length);
+  const dirs = items.map((i) =>
+    i.type === "multires" ? path.dirname(path.dirname(i.path)) : path.dirname(i.path)
+  );
+  const rootDir = findCommonRoot(dirs);
 
-  return { items: indexedItems, htmlMap, multiresList };
+  return { rootDir, items, allowedHtmlFiles, multiresDirs };
 }
 
 function findCommonRoot(dirs: string[]): string {
@@ -192,14 +174,16 @@ async function handleRequest(
   });
 
   try {
-    const url = new URL(pathname, `http://${req.headers.host || "localhost"}`);
+    const url = new URL(pathname, `http://${req.headers.host || HOST}`);
     pathname = decodeURIComponent(url.pathname);
 
-    if (method === "GET" && pathname === "/api/ping") {
-      return sendJson(res, 200, { service: "html360" });
+    if (method === "GET" && pathname === `${API_PREFIX}/ping`) {
+      res.writeHead(204);
+      res.end();
+      return;
     }
 
-    if (method === "POST" && pathname === "/api/save") {
+    if (method === "POST" && pathname === `${API_PREFIX}/save`) {
       return await handleSave(req, res, registry, onEvent);
     }
 
@@ -212,46 +196,56 @@ async function handleRequest(
   }
 }
 
+const STATE_OPEN_TAG = '<script id="state" type="application/json">';
+const STATE_CLOSE_TAG = "</script>";
+
 async function handleSave(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   registry: PanoRegistry,
   onEvent?: (event: ServerEvent) => void
 ): Promise<void> {
-  let body: { pathname?: string; filename?: string; html?: string };
+  let body: { pathname?: string; state?: unknown };
   try {
     body = await readJsonBody(req);
   } catch {
     return sendJson(res, 400, { error: "Invalid JSON payload" });
   }
 
-  const rawTarget = body.pathname ?? body.filename;
-  if (!rawTarget || typeof body.html !== "string") {
+  if (typeof body.pathname !== "string" || !body.pathname || body.state === undefined) {
     return sendJson(res, 400, { error: "Invalid payload" });
   }
 
-  const normalizedUrl = rawTarget.startsWith("/") ? rawTarget : `/${rawTarget}`;
-  let targetFile: string | null = null;
+  const decodedPathname = decodeURIComponent(body.pathname);
+  const normalizedUrl = decodedPathname.startsWith("/") ? decodedPathname : `/${decodedPathname}`;
+  let targetFile = path.resolve(registry.rootDir, `.${normalizedUrl}`);
 
-  const htmlEntry = registry.htmlMap.get(normalizedUrl);
-  if (htmlEntry) {
-    targetFile = htmlEntry.htmlPath;
-  } else {
-    const multires = registry.multiresList.find(
-      (m) => normalizedUrl === m.urlPath || normalizedUrl === `${m.urlPath}index.html`
-    );
-    if (multires) {
-      targetFile = multires.htmlPath;
-    }
+  if (normalizedUrl.endsWith("/")) {
+    targetFile = path.join(targetFile, "index.html");
   }
 
-  if (!targetFile) {
-    return sendJson(res, 403, { error: "Target panorama not found in registry" });
+  if (!registry.allowedHtmlFiles.has(targetFile)) {
+    return sendJson(res, 404, { error: "Target panorama not found in registry" });
   }
+
+  const currentHtml = await fs.readFile(targetFile, "utf-8");
+
+  const startIdx = currentHtml.indexOf(STATE_OPEN_TAG);
+  const endIdx = startIdx !== -1 ? currentHtml.indexOf(STATE_CLOSE_TAG, startIdx) : -1;
+
+  if (startIdx === -1 || endIdx === -1) {
+    return sendJson(res, 422, { error: "State script tag not found in HTML" });
+  }
+
+  const safeJson = JSON.stringify(body.state).replace(/</g, "\\u003c");
+  const updatedHtml =
+    currentHtml.slice(0, startIdx + STATE_OPEN_TAG.length) +
+    safeJson +
+    currentHtml.slice(endIdx);
 
   const tmpFile = `${targetFile}.${crypto.randomUUID()}.tmp`;
   try {
-    await fs.writeFile(tmpFile, body.html, "utf-8");
+    await fs.writeFile(tmpFile, updatedHtml, "utf-8");
     await fs.rename(tmpFile, targetFile);
   } catch (err) {
     await fs.unlink(tmpFile).catch(() => {});
@@ -267,51 +261,46 @@ async function handleStatic(
   registry: PanoRegistry,
   pathname: string
 ): Promise<void> {
-  // 1. Одиночные HTML из реестра
-  const htmlEntry = registry.htmlMap.get(pathname);
-  if (htmlEntry) {
-    return streamFile(res, htmlEntry.htmlPath);
-  }
-
-  // 2. Папки multires и их содержимое
-  for (const mr of registry.multiresList) {
-    if (`${pathname}/` === mr.urlPath) {
-      res.writeHead(302, { Location: mr.urlPath });
-      res.end();
-      return;
-    }
-
-    if (pathname.startsWith(mr.urlPath)) {
-      const subPath = pathname.slice(mr.urlPath.length).replace(/^\/+/, "");;
-      if (!subPath) {
-        return streamFile(res, mr.htmlPath);
-      }
-
-      const requestedFile = path.resolve(mr.baseDir, subPath);
-      if (!isInsideOrEqual(mr.baseDir, requestedFile, false)) {
-        return sendText(res, 403, "Forbidden");
-      }
-
-      const realFile = await fs.realpath(requestedFile).catch(() => null);
-      if (!realFile || !isInsideOrEqual(mr.baseDir, realFile, false)) {
-        return sendText(res, 404, "Not found");
-      }
-
-      const stats = await fs.stat(realFile).catch(() => null);
-      if (!stats?.isFile()) {
-        return sendText(res, 404, "Not found");
-      }
-
-      return streamFile(res, realFile);
-    }
-  }
-
-  // 3. Главная страница со списком всех панорам
   if (pathname === "/") {
-    const html = renderPanoramaIndex(registry.items);
+    const html = renderPanoramaIndex(registry);
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(html);
     return;
+  }
+
+  const targetPath = path.resolve(registry.rootDir, `.${pathname}`);
+
+  // Защита от выхода за пределы rootDir через /../
+  if (!isInsideOrEqual(registry.rootDir, targetPath, true)) {
+    return sendText(res, 403, "Forbidden");
+  }
+
+  // Запрос к папке multires
+  if (registry.multiresDirs.has(targetPath)) {
+    if (!pathname.endsWith("/")) {
+      res.writeHead(302, { Location: `${pathname}/` });
+      res.end();
+      return;
+    }
+    return streamFile(res, path.join(targetPath, "index.html"));
+  }
+
+  // Запрос к разрешённому HTML
+  if (registry.allowedHtmlFiles.has(targetPath)) {
+    return streamFile(res, targetPath);
+  }
+
+  // Запрос к ассетам (тайлам) внутри любой папки multires
+  const isInsideMultires = Array.from(registry.multiresDirs).some((dir) =>
+    isInsideOrEqual(dir, targetPath, false)
+  );
+
+  if (isInsideMultires) {
+    // lstat не переходит по симлинкам: для симлинка isFile() вернёт false
+    const stats = await fs.lstat(targetPath).catch(() => null);
+    if (stats?.isFile()) {
+      return streamFile(res, targetPath);
+    }
   }
 
   sendText(res, 404, "Not found");
@@ -327,10 +316,14 @@ async function streamFile(res: http.ServerResponse, filePath: string): Promise<v
   });
 }
 
-function renderPanoramaIndex(items: IndexedPano[]): string {
-  const list = items
-    .map(({ item, urlPath }) => {
+function renderPanoramaIndex(registry: PanoRegistry): string {
+  const list = registry.items
+    .map((item) => {
       const icon = item.type === "multires" ? "📁" : "🌐";
+      const targetForUrl = item.type === "multires" ? path.dirname(item.path) : item.path;
+      const rel = path.relative(registry.rootDir, targetForUrl).split(path.sep).join("/");
+      const urlPath = item.type === "multires" ? (rel ? `/${rel}/index.html` : "/") : `/${rel}`;
+
       const href = urlPath
         .split("/")
         .map((seg) => encodeURIComponent(seg))
@@ -347,7 +340,7 @@ function renderPanoramaIndex(items: IndexedPano[]): string {
   <style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px}li{margin:8px 0;font-size:18px}</style>
 </head>
 <body>
-  <h2>Panoramas (${items.length})</h2>
+  <h2>Panoramas (${registry.items.length})</h2>
   <ul>${list || "<li>No panoramas found</li>"}</ul>
 </body>
 </html>`;

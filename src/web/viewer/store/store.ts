@@ -4,6 +4,8 @@ import { getElementById } from "../utils/document";
 import { createEventEmitter } from "../utils/event-emitter";
 import { parseYaw, parsePitch, parseHfov } from "../url/url";
 import { UI_LAYER_ID } from "../ui-layer/ui-layer";
+import { api } from "../../shared/api";
+import { showToast } from "../toast/toast";
 
 export type Store = ReturnType<typeof create>;
 
@@ -32,6 +34,8 @@ type StoreEvents = {
 function create() {
   const stateElement = getElementById("state");
   let state: State = getState(stateElement);
+  
+  document.title = state.tabTitle
 
   const event = createEventEmitter<StoreEvents>();
   const on = event.on;
@@ -105,7 +109,7 @@ function create() {
   const setTabTitle = (value: string) => {
     state.tabTitle = value.trim() || state.imgName;
     document.title = state.tabTitle;
-    event.emit("setTabTitle", value)
+    event.emit("setTabTitle", state.tabTitle)
   };
 
   const setIsLoaded = (value: boolean) => {
@@ -122,11 +126,27 @@ function create() {
     return `?${result.toString()}`;
   };
 
-  const save = (isReadOnly = false) => {
-    setIsEditMode(false);
-    const newState = { ...state, isReadOnly };
-    stateElement.textContent = JSON.stringify(newState);
+  const save = async (isReadOnly = false) => {
+    try {
+      setIsEditMode(false);
+      const newState: State = { ...state, isReadOnly };
 
+      if (await api.ping()) {
+        await api.save(newState, window.location.pathname);
+      } else {
+        saveDefault(newState);
+      }
+
+      showToast("Saved");
+
+    } catch (error) {
+      showToast("Save failed");
+      console.error(error);
+    }
+  };
+
+  const saveDefault = (newState: State) => {
+    stateElement.textContent = JSON.stringify(newState);
     const docClone = document.documentElement.cloneNode(true) as HTMLElement;
     docClone.querySelector("#loader")!.removeAttribute("style");
     docClone.querySelector(`#${UI_LAYER_ID}`)?.remove();
@@ -177,7 +197,7 @@ const getState = (stateElement: HTMLElement): State => {
     state.hfov = parseHfov(params) ?? state.hfov;
     return state;
   } catch (error) {
-    console.log(error);
+    console.error(error);
     return defaultState;
   }
 };
