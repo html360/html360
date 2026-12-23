@@ -25,6 +25,8 @@ export async function buildMultires(rawPaths: string[], options: MultiresOptions
     out.success(`Finish ${item.imgFileName}`);
     out.newline();
   }
+
+  return { items, ctx };
 }
 
 async function processItem(item: MultiresItem) {

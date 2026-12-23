@@ -1,12 +1,11 @@
 import open from "open";
-import { runServer } from "../../server/server";
-import { resolveRootDir } from "../../utils/resolve-root-dir";
+import { PanoItem, runServer } from "../../server/server";
 import { readConfig } from "../configure/configure";
-import { Config } from "../../types/config";
 import { MultiresOptions } from "./multires-options";
 import { out } from "../../terminal/out/out";
 import { buildMultires } from "./multires-builder";
-import { fmt } from "../../terminal/fmt/fmt";
+import { MultiresItem } from "./multires-item";
+import { Config } from "../../types/config";
 
 export async function runMultireslPipeline(
   rawPaths: string[], options: MultiresOptions
@@ -16,10 +15,10 @@ export async function runMultireslPipeline(
     out.newline();
 
     const config = readConfig();
-    await buildMultires(rawPaths, options, config);
+    const { items } = await buildMultires(rawPaths, options, config);
 
     if (config.useServer) {
-      await runServerAux(rawPaths, config);
+      await runServerAux(items, config);
     }
   } catch (error) {
     throw error;
@@ -27,17 +26,18 @@ export async function runMultireslPipeline(
 }
 
 async function runServerAux(
-  rawPaths: string[], config: Config
+  multiresItems: MultiresItem[], config: Config
 ): Promise<void> {
-  const rootDir = await resolveRootDir(rawPaths);
+  const items = multiresItems.map<PanoItem>(x => ({ type: "multires", title: x.imgName, path: x.htmlPath, }))
+  const startPort = config.serverPort;
 
   await runServer({
-    rootDir,
-    startPort: config.serverPort,
+    items,
+    startPort,
     onEvent(event) {
       if (event.type === "ready") {
         out.info(`Server running`);
-        out.info(`Dir ${fmt.dir(event.rootDir)}`);
+        // out.info(`Dir ${fmt.dir(event.rootDir)}`);
         out.info(`URL ${event.url}`);
         out.info(`Press Ctrl+C to stop`);
         if (config.openBrowser) {

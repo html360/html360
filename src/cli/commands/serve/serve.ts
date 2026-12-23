@@ -1,19 +1,16 @@
 import open from "open";
 import { ServeOptions } from './serve-options';
 import { tui } from '../../terminal/tui/tui';
-import { resolveRootDir } from '../../utils/resolve-root-dir';
-import { runServer } from '../../server/server';
+import { runServerFromDir } from '../../server/server';
 
-export async function serve(dir: string, options: ServeOptions) {
+export async function serve(dirPath: string, options: ServeOptions) {
   await tui.withIntro(async () => {
-    const rootDir = await resolveRootDir([dir]);
-    
-    await runServer({
-      rootDir,
+    await runServerFromDir({
+      dirPath,
       startPort: Number(options.port),
       onEvent(event) {
         if (event.type === "ready") {
-          tui.serverReady(event.rootDir, event.url);
+          tui.serverReady("????", event.url);
           if (options.open) {
             open(event.url);
           }

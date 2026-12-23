@@ -47,7 +47,7 @@ export async function buildHtml(rawPaths: string[], options: HtmlOptions, config
     }
 
     tui.complete();
-    return ctx;
+    return { items, ctx };
 
   } catch (error) {
     tui.fail();
