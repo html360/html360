@@ -1,11 +1,12 @@
 import open from "open";
-import { PanoItem, runServer } from "../../server/server";
+import { runServer } from "../../server/server";
 import { tui } from "../../terminal/tui/tui";
 import { readConfig } from "../configure/configure";
 import { buildHtml } from "./html-builder";
 import { HtmlOptions } from "./html-options";
 import { HtmlItem } from "./html-item";
 import { Config } from "../../types/config";
+import { PanoItem } from "../../server/types/pano-item";
 
 export async function runHtmlPipeline(
   rawPaths: string[], options: HtmlOptions

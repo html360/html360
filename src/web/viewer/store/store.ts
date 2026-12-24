@@ -34,8 +34,6 @@ type StoreEvents = {
 function create() {
   const stateElement = getElementById("state");
   let state: State = getState(stateElement);
-  
-  document.title = state.tabTitle
 
   const event = createEventEmitter<StoreEvents>();
   const on = event.on;
@@ -131,8 +129,8 @@ function create() {
       setIsEditMode(false);
       const newState: State = { ...state, isReadOnly };
 
-      if (await api.ping()) {
-        await api.save(newState, window.location.pathname);
+      if (window.location.protocol !== "file:" && await api.ping()) {
+        await api.save({ pathname: window.location.pathname, state: newState });
       } else {
         saveDefault(newState);
       }

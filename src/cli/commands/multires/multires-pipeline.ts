@@ -1,5 +1,5 @@
 import open from "open";
-import { PanoItem, runServer } from "../../server/server";
+import { runServer } from "../../server/server";
 import { readConfig } from "../configure/configure";
 import { MultiresOptions } from "./multires-options";
 import { out } from "../../terminal/out/out";
@@ -7,6 +7,7 @@ import { buildMultires } from "./multires-builder";
 import { MultiresItem } from "./multires-item";
 import { Config } from "../../types/config";
 import { fmt } from "../../terminal/fmt/fmt";
+import { PanoItem } from "../../server/types/pano-item";
 
 export async function runMultireslPipeline(
   rawPaths: string[], options: MultiresOptions
